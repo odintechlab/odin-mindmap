@@ -6,14 +6,32 @@ import {
 } from "./hiddenPeople";
 
 describe("hasClickUpDisplayName", () => {
-  it("accepts a non-empty username", () => {
-    expect(hasClickUpDisplayName({ username: "Anujin" })).toBe(true);
+  it("accepts a username with an email", () => {
+    expect(
+      hasClickUpDisplayName({
+        username: "Anujin",
+        email: "anujin.t@odintech.mn",
+      }),
+    ).toBe(true);
   });
 
-  it("rejects null, empty, and whitespace usernames", () => {
-    expect(hasClickUpDisplayName({ username: null })).toBe(false);
-    expect(hasClickUpDisplayName({ username: "" })).toBe(false);
-    expect(hasClickUpDisplayName({ username: "   " })).toBe(false);
+  it("rejects a missing username or email", () => {
+    expect(
+      hasClickUpDisplayName({
+        username: null,
+        email: "battulga.s@odintech.mn",
+      }),
+    ).toBe(false);
+    expect(hasClickUpDisplayName({ username: "Anujin", email: null })).toBe(
+      false,
+    );
+    expect(hasClickUpDisplayName({ username: "Anujin" })).toBe(false);
+    expect(hasClickUpDisplayName({ username: "  ", email: "a@b.c" })).toBe(
+      false,
+    );
+    expect(hasClickUpDisplayName({ username: "Anujin", email: "  " })).toBe(
+      false,
+    );
   });
 });
 
@@ -25,13 +43,33 @@ describe("shouldOmitClickUpMember", () => {
     expect(isHiddenClickUpUser(101619954)).toBe(true);
   });
 
-  it("omits unnamed users that would render as User <id>", () => {
-    expect(shouldOmitClickUpMember({ id: 119413830, username: null })).toBe(
-      true,
-    );
+  it("omits users with no username, even when an email is present", () => {
+    expect(
+      shouldOmitClickUpMember({
+        id: 119413830,
+        username: null,
+        email: "battulga.s@odintech.mn",
+      }),
+    ).toBe(true);
+    expect(
+      hasClickUpDisplayName({
+        username: null,
+        email: "battulga.s@odintech.mn",
+      }),
+    ).toBe(false);
   });
 
-  it("keeps normal members", () => {
-    expect(shouldOmitClickUpMember({ id: 1, username: "Gerel" })).toBe(false);
+  it("keeps members who have a username and an email", () => {
+    expect(
+      shouldOmitClickUpMember({
+        id: 1,
+        username: "Gerel",
+        email: "gerel@odintech.mn",
+      }),
+    ).toBe(false);
+  });
+
+  it("omits members who are missing an email", () => {
+    expect(shouldOmitClickUpMember({ id: 2, username: "Gerel" })).toBe(true);
   });
 });

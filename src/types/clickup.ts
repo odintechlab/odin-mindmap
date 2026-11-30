@@ -3,6 +3,7 @@
 export interface ClickUpUser {
   id: number;
   username: string;
+  email?: string | null;
   color?: string;
   profilePicture?: string | null;
 }
