@@ -13,16 +13,17 @@ export function isHiddenClickUpUser(userId: number): boolean {
   return HIDDEN_CLICKUP_USER_IDS.has(userId);
 }
 
-/** Members with no display name render as "User 123…" and look broken in the UI. */
-export function hasClickUpDisplayName(
-  user: Pick<ClickUpMemberUser, "username">,
-): boolean {
-  return Boolean(user.username?.trim());
+/** A person needs both a username and an email. Either one missing, they are omitted. */
+export function hasClickUpDisplayName(user: {
+  username?: string | null;
+  email?: string | null;
+}): boolean {
+  return Boolean(user.username?.trim() && user.email?.trim());
 }
 
 /** True when this member should be omitted from Odin people views. */
 export function shouldOmitClickUpMember(
-  user: Pick<ClickUpMemberUser, "id" | "username">,
+  user: Pick<ClickUpMemberUser, "id" | "username" | "email">,
 ): boolean {
   return isHiddenClickUpUser(user.id) || !hasClickUpDisplayName(user);
 }

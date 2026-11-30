@@ -1,3 +1,4 @@
+import { hasClickUpDisplayName } from "@/lib/people/hiddenPeople";
 import { clickup } from "./client";
 import { clickupPathId } from "./ids";
 import type {
@@ -11,11 +12,18 @@ const TASK_QUERY =
   "subtasks=true&include_closed=true&include_markdown_description=false";
 const MAX_PAGES = 50;
 
+/** Drop assignees who have no username or no email before tasks reach the UI. */
+function withoutIncompleteAssignees(task: ClickUpTask): ClickUpTask {
+  const assignees = (task.assignees ?? []).filter((a) => hasClickUpDisplayName(a));
+  if (task.assignees && assignees.length === task.assignees.length) return task;
+  return { ...task, assignees };
+}
+
 async function paginateTasks(path: string): Promise<ClickUpTask[]> {
   const tasks: ClickUpTask[] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
     const data = await clickup<ClickUpTasksResponse>(`${path}&page=${page}`);
-    tasks.push(...(data.tasks ?? []));
+    tasks.push(...(data.tasks ?? []).map(withoutIncompleteAssignees));
     if (data.last_page) break;
   }
   return tasks;
@@ -45,17 +53,19 @@ export async function getMilestoneTasks(
 }
 
 export async function updateTask(taskId: string, payload: TaskUpdatePayload) {
-  return clickup<ClickUpTask>(`/task/${clickupPathId(taskId)}`, {
+  const task = await clickup<ClickUpTask>(`/task/${clickupPathId(taskId)}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
+  return withoutIncompleteAssignees(task);
 }
 
 export async function createTask(listId: string, payload: TaskCreatePayload) {
-  return clickup<ClickUpTask>(`/list/${clickupPathId(listId)}/task`, {
+  const task = await clickup<ClickUpTask>(`/list/${clickupPathId(listId)}/task`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  return withoutIncompleteAssignees(task);
 }
 
 export async function deleteTask(taskId: string) {
